@@ -1,0 +1,38 @@
+[project]
+name = "eliana-asr"
+version = "1.0.0"
+description = "Eliana-ASR: Vietnamese speech recognition, offline and live streaming with one set of weights"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "CC-BY-NC-SA-4.0"
+authors = [{ name = "Nguyen Nhat Hoang" }]
+license-files = ["LICENSE"]
+dependencies = [
+    "torch>=2.6",
+    # The audio encoder is the Gemma 4 audio tower of transformers; the incremental encoder uses its mask helpers.
+    "transformers>=5.18,<6",
+    "huggingface_hub>=1.0",
+    "safetensors>=0.4",
+    "sentencepiece>=0.2",
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "soundfile>=0.12",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.urls]
+Model = "https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi"
+Repository = "https://github.com/nhathoang0110/eliana-asr"
+Benchmark = "https://github.com/nhathoang0110/vi-asr-bench"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
