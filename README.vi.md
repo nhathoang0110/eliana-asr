@@ -1,6 +1,8 @@
 <div align="center">
 
-# eliana-asr
+<img src="https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi/resolve/main/assets/cover.webp" alt="Eliana-ASR" width="720">
+
+# Eliana-ASR
 
 **Nhận dạng giọng nói tiếng Việt: chép lời file và nhận dạng trực tiếp bằng cùng một bộ trọng số, chạy trên CPU**
 

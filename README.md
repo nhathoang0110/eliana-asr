@@ -1,6 +1,8 @@
 <div align="center">
 
-# eliana-asr
+<img src="https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi/resolve/main/assets/cover.webp" alt="Eliana-ASR" width="720">
+
+# Eliana-ASR
 
 **Vietnamese speech recognition: offline transcription and live streaming with one set of weights, on a CPU**
 
