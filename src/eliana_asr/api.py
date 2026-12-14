@@ -11,7 +11,7 @@ import numpy as np
 import torch
 
 from .audio import ENERGY_WINDOW, MAX_SECONDS, SAMPLE_RATE, SEARCH_SECONDS, load_audio, split_long, to_mono_16k
-from .decoding import BLANK_ID, collapse, greedy_ctc
+from .decoding import BLANK_ID, collapse, greedy_ctc, penalize_blank
 from .hub import load_model_dir, resolve
 from .incremental import MEL_PER_FRAME, ModelStream
 from .features import HOP_LENGTH
@@ -89,7 +89,7 @@ def _torch_threads(count: int | None):
 class ElianaASR:
     """Vietnamese speech recognition: offline transcription and live streaming with one set of weights.
 
-        model = ElianaASR.from_pretrained("nhathoangdev/Eliana-ASR-1.0-vi")
+        model = ElianaASR.from_pretrained("nhathoangdev/Eliana-ASR-2.0-vi")
         text = model.transcribe("interview.mp3")
 
     Output is lower-case Vietnamese words without punctuation.
@@ -97,7 +97,10 @@ class ElianaASR:
 
     def __init__(self, model: ElianaCTC, units, device: str | torch.device = "cpu",
                  dtype: str | torch.dtype | None = None, chunk_frames: int = 12, max_seconds: float = MAX_SECONDS,
-                 num_threads: int | None = None):
+                 num_threads: int | None = None, blank_penalty: float = 0.0):
+        if blank_penalty < 0:
+            raise ValueError("blank_penalty must not be negative")
+        self.blank_penalty = float(blank_penalty)   # subtracted from the blank logit before every argmax
         self.device = torch.device(device)
         self.num_threads = num_threads
         self.model = model.to(self.device).eval()
@@ -126,7 +129,7 @@ class ElianaASR:
         directory = resolve(name_or_path, revision, cache_dir, token)
         model, units, config = load_model_dir(directory, cache_dir, token)
         return cls(model, units, device, dtype, config.get("chunk_frames", 12), config.get("max_seconds", MAX_SECONDS),
-                   num_threads)
+                   num_threads, config.get("blank_penalty", 0.0))
 
     def autocast(self):
         return torch.autocast(self.device.type, dtype=torch.bfloat16, enabled=self.dtype == torch.bfloat16)
@@ -191,7 +194,7 @@ class ElianaASR:
                 padded[row, : len(wave)] = torch.from_numpy(np.ascontiguousarray(wave))
             with self.autocast():
                 logits, frames = self.model(padded.to(self.device), lengths.to(self.device), chunk_frames=chunk_frames)
-            for position, ids in zip(order[start:stop], greedy_ctc(logits, frames)):
+            for position, ids in zip(order[start:stop], greedy_ctc(logits, frames, self.blank_penalty)):
                 decoded[position] = ids
             start = stop
         result: list[list[list[int]]] = [[] for _ in waveforms]
@@ -233,7 +236,7 @@ class _Piece:
         self.given = len(piece)
         with torch.inference_mode(), self.asr.autocast():
             logits = self.stream.push(new, final)
-        best = logits.argmax(dim=-1).tolist()
+        best = penalize_blank(logits, self.asr.blank_penalty).argmax(dim=-1).tolist()
         self.best += best
         units, self.previous = collapse(best, self.previous)
         self.units += units

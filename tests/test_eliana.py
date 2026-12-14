@@ -423,3 +423,13 @@ def test_zero_pause_threshold_does_not_break_the_loudness_check(fake_asr):
     committed, _, final = run_endpoint(fake_asr, waveform, [CHUNK_SAMPLES] * 100, rule2_min_trailing_silence=0.0)
     # Every chunk end then ends a sentence; the check must not fail on an empty pause (no NaN).
     assert len(committed) >= 2 and set(final.split()) == {"5"}
+
+
+@pytest.mark.parametrize("frames", [1, 7, 40])
+def test_depthwise_sum_matches_the_grouped_conv(frames):
+    from eliana_asr.model import CausalConvModule
+    torch.manual_seed(0)
+    block = CausalConvModule(dim=24, kernel=15).eval()
+    padded = torch.randn(2, frames + 14, 24)
+    reference = block.depthwise(padded.transpose(1, 2)).transpose(1, 2)
+    torch.testing.assert_close(block._depthwise(padded), reference, rtol=1e-5, atol=1e-6)

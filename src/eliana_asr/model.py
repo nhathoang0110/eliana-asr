@@ -3,6 +3,9 @@
     16 kHz waveform -> log-mel -> encoder (12 layers, 25 frames/s) -> weighted mix of 13 outputs
     -> reader (projection, left-only conv, N transformer layers with a chunk mask) -> CTC head
 
+Models from version 2.0 on also have a left-only Conformer conv block inside every reader layer
+(`layer_conv_kernel` in the config).
+
 One set of weights serves both modes: `chunk_frames=None` lets the reader see the whole
 utterance (offline), `chunk_frames=12` lets it see only up to the end of the current
 0.48-second chunk (streaming).
@@ -32,6 +35,7 @@ class ModelConfig:
     reader_ffn_dim: int = 3072
     conv_kernel: int = 15
     left_chunks: int | None = None       # limit on how many chunks to the left the reader may see
+    layer_conv_kernel: int = 0           # > 0: each reader layer has a left-only conv block with this kernel
 
     @classmethod
     def from_dict(cls, values: dict) -> "ModelConfig":
@@ -120,6 +124,8 @@ class KVCache:
     def __init__(self) -> None:
         self.keys: torch.Tensor | None = None
         self.values: torch.Tensor | None = None
+        # Last frames seen by the layer's conv block (if it has one), so a chunked run equals a whole pass.
+        self.conv_tail: torch.Tensor | None = None
 
     def extend(self, keys: torch.Tensor, values: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Append new keys and values (batch, heads, frames, head size) and return the whole cache."""
@@ -169,11 +175,53 @@ class RotaryAttention(nn.Module):
         return self.out(y.transpose(1, 2).reshape(batch, frames, dim))
 
 
+class CausalConvModule(nn.Module):
+    """Left-only Conformer conv block: pointwise, GLU, causal depthwise conv, LayerNorm, SiLU, pointwise.
+
+    LayerNorm replaces the BatchNorm of the original so chunked and batched runs give the same result.
+    """
+
+    def __init__(self, dim: int, kernel: int):
+        super().__init__()
+        if kernel < 2:
+            raise ValueError("the conv kernel of a reader layer must span at least 2 frames")
+        self.kernel = kernel
+        self.norm = nn.LayerNorm(dim)
+        self.pointwise_in = nn.Linear(dim, 2 * dim)
+        self.depthwise = nn.Conv1d(dim, dim, kernel, groups=dim)
+        self.depth_norm = nn.LayerNorm(dim)
+        self.pointwise_out = nn.Linear(dim, dim)
+
+    def _depthwise(self, padded: torch.Tensor) -> torch.Tensor:
+        """The depthwise conv as a sum of shifted, per-channel scaled copies, in (batch, time, channel) layout.
+
+        Same weights and result as `self.depthwise`, without the transposes; PyTorch's grouped Conv1d is several times
+        slower than this on CPUs without oneDNN (Apple silicon), where it dominated the streaming step.
+        """
+        steps = padded.shape[1] - self.kernel + 1
+        weight = self.depthwise.weight[:, 0, :]
+        out = padded[:, :steps] * weight[:, 0]
+        for k in range(1, self.kernel):
+            out = out + padded[:, k:k + steps] * weight[:, k]
+        return out + self.depthwise.bias if self.depthwise.bias is not None else out
+
+    def forward(self, x: torch.Tensor, tail: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+        """Returns the output and the last `kernel - 1` frames (after GLU) to prepend next time; no `tail` pads zeros."""
+        y = F.glu(self.pointwise_in(self.norm(x)), dim=-1)
+        if tail is None:
+            tail = y.new_zeros(y.shape[0], self.kernel - 1, y.shape[2])
+        padded = torch.cat([tail, y], dim=1)
+        y = self._depthwise(padded)
+        return self.pointwise_out(F.silu(self.depth_norm(y))), padded[:, padded.shape[1] - (self.kernel - 1):]
+
+
 class ReaderLayer(nn.Module):
     def __init__(self, config: ModelConfig):
         super().__init__()
         self.attention_norm = nn.LayerNorm(config.reader_dim)
         self.attention = RotaryAttention(config.reader_dim, config.reader_heads)
+        self.conv_module = (CausalConvModule(config.reader_dim, config.layer_conv_kernel)
+                            if config.layer_conv_kernel else None)
         self.ffn_norm = nn.LayerNorm(config.reader_dim)
         # The Identity keeps the slot of the training-time dropout so parameter names stay ffn.0 and ffn.3.
         self.ffn = nn.Sequential(nn.Linear(config.reader_dim, config.reader_ffn_dim), nn.GELU(),
@@ -182,6 +230,11 @@ class ReaderLayer(nn.Module):
     def forward(self, x: torch.Tensor, attention_mask: torch.Tensor, start: int = 0,
                 cache: KVCache | None = None) -> torch.Tensor:
         x = x + self.attention(self.attention_norm(x), attention_mask, start, cache)
+        if self.conv_module is not None:
+            y, tail = self.conv_module(x, cache.conv_tail if cache is not None else None)
+            if cache is not None:
+                cache.conv_tail = tail
+            x = x + y
         return x + self.ffn(self.ffn_norm(x))
 
 

@@ -2,7 +2,8 @@
 
 `model.safetensors` either holds every tensor of the network ("bundled") or only the tensors
 that differ from google/embeddinggemma-2; in the second case the frozen encoder tensors are read
-from that repository at the pinned revision.
+from that repository at the pinned revision. `config.json` may carry `blank_penalty`, the fixed
+blank penalty the model decodes with (absent means 0).
 """
 
 from __future__ import annotations

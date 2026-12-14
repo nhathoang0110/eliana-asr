@@ -25,12 +25,22 @@ class Units:
         return self._processor.decode([unit for unit in ids if unit != BLANK_ID])
 
 
-def greedy_ctc(logits: torch.Tensor, lengths: torch.Tensor) -> list[list[int]]:
+def penalize_blank(logits: torch.Tensor, blank_penalty: float) -> torch.Tensor:
+    """Subtract `blank_penalty` from the blank logit (in float32) before the argmax; 0 returns the logits as is."""
+    if not blank_penalty:
+        return logits
+    logits = logits.float().clone()
+    logits[..., BLANK_ID] -= blank_penalty
+    return logits
+
+
+def greedy_ctc(logits: torch.Tensor, lengths: torch.Tensor, blank_penalty: float = 0.0) -> list[list[int]]:
     """Logits (batch, frames, units) and valid frame counts -> unit ids of each utterance.
 
-    Takes the best unit of each frame, merges repeats and drops blanks.
+    Takes the best unit of each frame, merges repeats and drops blanks. `blank_penalty` is a fixed
+    decoding parameter of the model (still greedy, no language model).
     """
-    best = logits.argmax(dim=-1)
+    best = penalize_blank(logits, blank_penalty).argmax(dim=-1)
     results = []
     for row, length in zip(best, lengths.tolist()):
         frames = row[:length]

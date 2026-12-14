@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi/resolve/main/assets/cover.webp" alt="Eliana-ASR" width="720">
+<img src="https://huggingface.co/nhathoangdev/Eliana-ASR-2.0-vi/resolve/main/assets/cover.webp" alt="Eliana-ASR" width="720">
 
 # Eliana-ASR
 
@@ -9,24 +9,25 @@
 [English](https://github.com/nhathoang0110/eliana-asr/blob/main/README.md) · **Tiếng Việt**
 
 [![PyPI](https://img.shields.io/pypi/v/eliana-asr)](https://pypi.org/project/eliana-asr/)
-[![Model on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model-Eliana--ASR--1.0--vi-yellow)](https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi)
+[![Model on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model-Eliana--ASR--2.0--vi-yellow)](https://huggingface.co/nhathoangdev/Eliana-ASR-2.0-vi)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-lightgrey)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 [![Tests](https://github.com/nhathoang0110/eliana-asr/actions/workflows/publish.yml/badge.svg)](https://github.com/nhathoang0110/eliana-asr/actions/workflows/publish.yml)
 
 </div>
 
-Gói Python cho [Eliana-ASR-1.0-vi](https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi) (353 triệu tham số). Cùng một bộ trọng số vừa nhận dạng toàn bộ file (offline), vừa nhận dạng trực tiếp từ micro (streaming, mỗi đoạn 0,48 giây). Gói chạy trên CPU laptop, không cần GPU, và audio không rời khỏi máy.
+Gói Python cho [Eliana-ASR-2.0-vi](https://huggingface.co/nhathoangdev/Eliana-ASR-2.0-vi) (363 triệu tham số) và bản trước [Eliana-ASR-1.0-vi](https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi). Cùng một bộ trọng số vừa nhận dạng toàn bộ file (offline), vừa nhận dạng trực tiếp từ micro (streaming, mỗi đoạn 0,48 giây). Gói chạy trên CPU laptop, không cần GPU, và audio không rời khỏi máy.
 
-Trong các model mở nhận dạng tiếng Việt chạy được streaming, tối đa 400 triệu tham số, Eliana-ASR-1.0-vi có **lỗi thấp nhất trên nhóm A**, ở cả hai chế độ:
+Trong các model mở nhận dạng tiếng Việt chạy được streaming, tối đa 400 triệu tham số, Eliana-ASR-2.0-vi có **lỗi thấp nhất trên cả nhóm A lẫn nhóm B**, ở cả hai chế độ:
 
-| WER % nhóm A (8 tập test công khai, càng thấp càng tốt) | Tham số | Streaming | Offline |
-|---|---:|---:|---:|
-| **Eliana-ASR-1.0-vi** (đoạn 0,48 s) | 353M | **5,43** | **4,70** |
-| VietNote-Zipformer-78M-Streaming (đoạn 0,64 s) | 72M | 6,81 | 5,51 |
-| Zipformer-30M-RNNT-Streaming (đoạn 0,64 s) | 25M | 5,97 | 6,59 |
-| VieGem-ASR (đoạn 0,48 s) | 359M | 7,77 | 6,36 |
+| WER % (càng thấp càng tốt) | Tham số | Nhóm A, streaming | Nhóm A, offline | Nhóm B, streaming | Nhóm B, offline |
+|---|---:|---:|---:|---:|---:|
+| **Eliana-ASR-2.0-vi** (đoạn 0,48 s) | 363M | **4,98** | **4,19** | **15,84** | **14,40** |
+| VietNote-Zipformer-78M-Streaming (đoạn 0,64 s) | 72M | 6,81 | 5,51 | 17,29 | 15,77 |
+| Zipformer-30M-RNNT-Streaming (đoạn 0,64 s) | 25M | 5,97 | 6,59 | 18,89 | 18,93 |
+| VieGem-ASR (đoạn 0,48 s) | 359M | 7,77 | 6,36 | 20,92 | 19,15 |
+| Eliana-ASR-1.0-vi (đoạn 0,48 s) | 353M | 5,43 | 4,70 | 17,68 | 16,44 |
 
-Nhóm B, bảng so sánh đầy đủ 28 hệ thống và cách đo nằm trên [model card](https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi). Mọi con số đều tái lập được bằng [vi-asr-bench](https://github.com/nhathoang0110/vi-asr-bench).
+Nhóm A gồm 8 tập test công khai; nhóm B gồm VietMed, bốn tập test công nghệ, tài chính, giáo dục, hành chính, và Speech-MASSIVE. Bảng so sánh đầy đủ 31 hệ thống và cách đo nằm trên [model card](https://huggingface.co/nhathoangdev/Eliana-ASR-2.0-vi). Mọi con số đều tái lập được bằng [vi-asr-bench](https://github.com/nhathoang0110/vi-asr-bench).
 
 ## Mục lục
 
@@ -37,13 +38,16 @@ Nhóm B, bảng so sánh đầy đủ 28 hệ thống và cách đo nằm trên 
 - [Streaming và audio dài](#streaming-và-audio-dài)
 - [Ngắt câu theo khoảng lặng (endpointing)](#ngắt-câu-theo-khoảng-lặng-endpointing)
 - [Tải model](#tải-model)
+- [Phiên bản](#phiên-bản)
 - [Giấy phép](#giấy-phép)
 
 ## Cài đặt
 
 ```bash
-pip install eliana-asr
+pip install -U eliana-asr
 ```
+
+Cần `-U` nếu máy đã cài bản cũ: không có nó, pip giữ nguyên gói cũ, mà Eliana-ASR-2.0-vi cần gói từ bản 2.0.0 trở lên.
 
 Cần Python 3.10 trở lên. WAV, FLAC, OGG và MP3 được đọc bằng libsndfile; các định dạng khác (M4A, WebM...) cần cài `ffmpeg` trên máy.
 
@@ -54,7 +58,7 @@ Chép lời một file:
 ```python
 from eliana_asr import ElianaASR
 
-model = ElianaASR.from_pretrained("nhathoangdev/Eliana-ASR-1.0-vi")   # hoặc đường dẫn tới thư mục trên máy
+model = ElianaASR.from_pretrained("nhathoangdev/Eliana-ASR-2.0-vi")   # hoặc đường dẫn tới thư mục trên máy
 text = model.transcribe("phong_van.wav")                               # các định dạng phổ biến, tự chuyển về mono 16 kHz
 print(text)
 ```
@@ -85,13 +89,15 @@ Sau mỗi lần gọi, gói trả lại cài đặt luồng cũ của torch. Dù
 
 ## Tốc độ trên CPU
 
-Đo với cài đặt mặc định:
+Eliana-ASR-2.0-vi, đo với cài đặt mặc định:
 
-| | Apple M4 | Intel Core Ultra 9 285H |
+| | Apple M4 | Intel Core i9-14900K |
 |---|---:|---:|
-| Streaming 25 giây audio | 8,5 s | 7,4 s |
-| Đoạn 0,48 giây chậm nhất | 0,24 s | 0,16 s |
-| Chép lời file 60 giây | 1,9 s | 2,8 s |
+| Streaming 25 giây audio | 8,5 s | 6,6 s |
+| Đoạn 0,48 giây chậm nhất | 0,20 s | 0,13 s |
+| Chép lời file 60 giây | 2,0 s | 1,9 s |
+
+Eliana-ASR-1.0-vi chạy nhanh như vậy. Từ bản 2.0.0, gói tính khối convolution của bản 2.0 nhanh hơn nhiều lần trên CPU không có oneDNN, như chip Apple.
 
 ## Streaming và audio dài
 
@@ -130,6 +136,13 @@ Mặc định `endpoint=False`: không ngắt câu, hoạt động như mục tr
 ## Tải model
 
 `from_pretrained` tải `config.json`, `model.safetensors` và `units.model`. Nếu `model.safetensors` không kèm sẵn encoder (`"bundled": false` trong `config.json`), gói tự tải thêm `model.safetensors` của [google/embeddinggemma-2](https://huggingface.co/google/embeddinggemma-2) theo đúng revision đã cố định và lấy phần encoder âm thanh (audio tower) từ đó.
+
+## Phiên bản
+
+| Gói | Model đọc được | Ghi chú |
+|---|---|---|
+| 2.0.0 | Eliana-ASR-1.0-vi, Eliana-ASR-2.0-vi | Khối convolution trong lớp đọc; mức phạt blank đọc từ `config.json` |
+| 1.0.0 | Eliana-ASR-1.0-vi | Bản đầu tiên |
 
 ## Giấy phép
 

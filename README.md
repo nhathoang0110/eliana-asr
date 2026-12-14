@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi/resolve/main/assets/cover.webp" alt="Eliana-ASR" width="720">
+<img src="https://huggingface.co/nhathoangdev/Eliana-ASR-2.0-vi/resolve/main/assets/cover.webp" alt="Eliana-ASR" width="720">
 
 # Eliana-ASR
 
@@ -9,24 +9,25 @@
 **English** · [Tiếng Việt](https://github.com/nhathoang0110/eliana-asr/blob/main/README.vi.md)
 
 [![PyPI](https://img.shields.io/pypi/v/eliana-asr)](https://pypi.org/project/eliana-asr/)
-[![Model on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model-Eliana--ASR--1.0--vi-yellow)](https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi)
+[![Model on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model-Eliana--ASR--2.0--vi-yellow)](https://huggingface.co/nhathoangdev/Eliana-ASR-2.0-vi)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-lightgrey)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 [![Tests](https://github.com/nhathoang0110/eliana-asr/actions/workflows/publish.yml/badge.svg)](https://github.com/nhathoang0110/eliana-asr/actions/workflows/publish.yml)
 
 </div>
 
-Python package for [Eliana-ASR-1.0-vi](https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi) (353M parameters). The same weights transcribe whole files (offline) and live microphone audio (streaming, 0.48-second chunks). It runs on a laptop CPU with no GPU, and the audio never leaves the machine.
+Python package for [Eliana-ASR-2.0-vi](https://huggingface.co/nhathoangdev/Eliana-ASR-2.0-vi) (363M parameters) and the earlier [Eliana-ASR-1.0-vi](https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi). The same weights transcribe whole files (offline) and live microphone audio (streaming, 0.48-second chunks). It runs on a laptop CPU with no GPU, and the audio never leaves the machine.
 
-Among open Vietnamese streaming models with at most 400M parameters, Eliana-ASR-1.0-vi has the **lowest Group A error rate**, in both modes:
+Among open Vietnamese streaming models with at most 400M parameters, Eliana-ASR-2.0-vi has the **lowest error rate on both Group A and Group B**, in both modes:
 
-| WER % on Group A (8 public test sets, lower is better) | Params | Streaming | Offline |
-|---|---:|---:|---:|
-| **Eliana-ASR-1.0-vi** (0.48 s chunks) | 353M | **5.43** | **4.70** |
-| VietNote-Zipformer-78M-Streaming (0.64 s chunks) | 72M | 6.81 | 5.51 |
-| Zipformer-30M-RNNT-Streaming (0.64 s chunks) | 25M | 5.97 | 6.59 |
-| VieGem-ASR (0.48 s chunks) | 359M | 7.77 | 6.36 |
+| WER % (lower is better) | Params | Group A, streaming | Group A, offline | Group B, streaming | Group B, offline |
+|---|---:|---:|---:|---:|---:|
+| **Eliana-ASR-2.0-vi** (0.48 s chunks) | 363M | **4.98** | **4.19** | **15.84** | **14.40** |
+| VietNote-Zipformer-78M-Streaming (0.64 s chunks) | 72M | 6.81 | 5.51 | 17.29 | 15.77 |
+| Zipformer-30M-RNNT-Streaming (0.64 s chunks) | 25M | 5.97 | 6.59 | 18.89 | 18.93 |
+| VieGem-ASR (0.48 s chunks) | 359M | 7.77 | 6.36 | 20.92 | 19.15 |
+| Eliana-ASR-1.0-vi (0.48 s chunks) | 353M | 5.43 | 4.70 | 17.68 | 16.44 |
 
-Group B, the full 28-system comparison and the evaluation protocol are on the [model card](https://huggingface.co/nhathoangdev/Eliana-ASR-1.0-vi). Every number can be reproduced with [vi-asr-bench](https://github.com/nhathoang0110/vi-asr-bench).
+Group A is 8 public test sets; Group B is VietMed, four technology, finance, education and public-administration test sets, and Speech-MASSIVE. The full 31-system comparison and the evaluation protocol are on the [model card](https://huggingface.co/nhathoangdev/Eliana-ASR-2.0-vi). Every number can be reproduced with [vi-asr-bench](https://github.com/nhathoang0110/vi-asr-bench).
 
 ## Contents
 
@@ -37,13 +38,16 @@ Group B, the full 28-system comparison and the evaluation protocol are on the [m
 - [Streaming and long audio](#streaming-and-long-audio)
 - [Sentences (endpointing)](#sentences-endpointing)
 - [Model files](#model-files)
+- [Versions](#versions)
 - [License](#license)
 
 ## Install
 
 ```bash
-pip install eliana-asr
+pip install -U eliana-asr
 ```
+
+`-U` matters if an older version is installed: without it pip keeps the old package, and Eliana-ASR-2.0-vi needs version 2.0.0 or later.
 
 Python 3.10 or newer. WAV, FLAC, OGG and MP3 are read with libsndfile; other formats (M4A, WebM...) need `ffmpeg` on the system.
 
@@ -54,7 +58,7 @@ Transcribe a file:
 ```python
 from eliana_asr import ElianaASR
 
-model = ElianaASR.from_pretrained("nhathoangdev/Eliana-ASR-1.0-vi")   # or a local directory
+model = ElianaASR.from_pretrained("nhathoangdev/Eliana-ASR-2.0-vi")   # or a local directory
 text = model.transcribe("interview.wav")                               # any common format, converted to mono 16 kHz
 print(text)
 ```
@@ -85,13 +89,15 @@ The package restores torch's thread setting after each call. More threads make s
 
 ## Speed on CPU
 
-Measured with the default settings:
+Eliana-ASR-2.0-vi, measured with the default settings:
 
-| | Apple M4 | Intel Core Ultra 9 285H |
+| | Apple M4 | Intel Core i9-14900K |
 |---|---:|---:|
-| Streaming 25 s of audio | 8.5 s | 7.4 s |
-| Slowest 0.48 s chunk | 0.24 s | 0.16 s |
-| Transcribing a 60 s file | 1.9 s | 2.8 s |
+| Streaming 25 s of audio | 8.5 s | 6.6 s |
+| Slowest 0.48 s chunk | 0.20 s | 0.13 s |
+| Transcribing a 60 s file | 2.0 s | 1.9 s |
+
+Eliana-ASR-1.0-vi runs at the same speed. Version 2.0.0 of the package also computes the convolution modules of 2.0 several times faster on CPUs without oneDNN, such as Apple silicon.
 
 ## Streaming and long audio
 
@@ -130,6 +136,13 @@ The default `endpoint=False` never ends sentences and behaves as described in th
 ## Model files
 
 `from_pretrained` downloads `config.json`, `model.safetensors` and `units.model`. If `model.safetensors` does not bundle the encoder (`"bundled": false` in `config.json`), the package also downloads `model.safetensors` of [google/embeddinggemma-2](https://huggingface.co/google/embeddinggemma-2) at a pinned revision and takes the audio tower from it.
+
+## Versions
+
+| Package | Models it loads | Notes |
+|---|---|---|
+| 2.0.0 | Eliana-ASR-1.0-vi, Eliana-ASR-2.0-vi | Convolution modules in the reader; blank penalty read from `config.json` |
+| 1.0.0 | Eliana-ASR-1.0-vi | First release |
 
 ## License
 
