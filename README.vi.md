@@ -10,6 +10,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/eliana-asr)](https://pypi.org/project/eliana-asr/)
 [![Model on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20model-Eliana--ASR--2.0--vi-yellow)](https://huggingface.co/nhathoangdev/Eliana-ASR-2.0-vi)
+[![Hugging Face Space](https://img.shields.io/badge/%F0%9F%A4%97%20d%C3%B9ng%20th%E1%BB%AD-Space-blue)](https://huggingface.co/spaces/nhathoangdev/eliana-asr)
 [![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/license-CC%20BY--NC--SA%204.0-lightgrey)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 [![Tests](https://github.com/nhathoang0110/eliana-asr/actions/workflows/publish.yml/badge.svg)](https://github.com/nhathoang0110/eliana-asr/actions/workflows/publish.yml)
 
